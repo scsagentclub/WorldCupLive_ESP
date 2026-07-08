@@ -19,8 +19,8 @@
 // ============== System Parameters ==============
 #define WIFI_CONNECT_ATTEMPTS 40
 #define SLEEP_TIMEOUT_MS    90000   // 90 seconds idle -> sleep
-#define BOOT_ANIM_FRAMES    36
-#define BOOT_ANIM_FRAME_MS  80      // ~2.9s total boot animation
+#define BOOT_ANIM_FRAMES    16
+#define BOOT_ANIM_FRAME_MS  120     // ~1.9s total boot animation
 #define DISPLAY_BRIGHTNESS  80
 #define BUTTON_LONG_MS      1000    // long-press threshold
 

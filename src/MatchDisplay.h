@@ -270,193 +270,62 @@ public:
         _canvas->pushSprite(0, 0);
     }
 
-    // ========== Boot Animation ==========
+    // ========== Boot Animation (load pre-rendered BMP frames) ==========
+    void drawBmpFullScreen(LGFX_Sprite* g, const String& path) {
+        if (!g) return;
+        if (!LittleFS.exists(path)) {
+            g->fillScreen(TFT_BLACK);
+            g->setTextColor(TFT_RED, TFT_BLACK);
+            g->setCursor(4, H/2);
+            g->print("No boot img");
+            return;
+        }
+        File f = LittleFS.open(path, "rb");
+        if (!f) { g->fillScreen(TFT_BLACK); return; }
+
+        uint8_t sig[2]; f.read(sig, 2);
+        if (sig[0] != 'B' || sig[1] != 'M') { f.close(); g->fillScreen(TFT_BLACK); return; }
+        readU32LE(f); readU32LE(f);
+        uint32_t dataOff = readU32LE(f);
+        uint32_t dibSize = readU32LE(f);
+        int32_t bmpW = 0, bmpH = 0;
+        uint16_t bpp = 0; uint32_t comp = 0;
+        if (dibSize >= 12) {
+            bmpW = (int32_t)readU32LE(f); bmpH = (int32_t)readU32LE(f);
+            readU16LE(f); bpp = readU16LE(f);
+            if (dibSize >= 16) comp = readU32LE(f);
+        }
+        if (bpp != 24 || comp != 0 || bmpW <= 0) { f.close(); g->fillScreen(TFT_BLACK); return; }
+        int32_t imgW = bmpW, imgH = (bmpH > 0) ? bmpH : -bmpH;
+        bool topDown = (bmpH < 0);
+        int rowSize = (imgW * 3 + 3) & ~3;
+
+        // Only draw if dimensions match screen (or clip to screen)
+        int drawW = min(imgW, W);
+        int drawH = min(imgH, H);
+        int offX = (W - drawW) / 2;
+        int offY = (H - drawH) / 2;
+
+        uint8_t* rowBuf = new uint8_t[rowSize];
+        if (!rowBuf) { f.close(); return; }
+        for (int32_t row = 0; row < drawH; row++) {
+            int32_t srcRow = topDown ? row : (imgH - 1 - row);
+            f.seek(dataOff + srcRow * rowSize);
+            f.read(rowBuf, rowSize);
+            for (int32_t col = 0; col < drawW; col++) {
+                g->drawPixel(offX + col, offY + row,
+                             rgb565(rowBuf[col*3+2], rowBuf[col*3+1], rowBuf[col*3]));
+            }
+        }
+        delete[] rowBuf;
+        f.close();
+    }
+
     void showBootFrameAnimated(int frame, int total) {
         if (!_canvas) return;
-        LGFX_Sprite* g = _canvas;
-        float t, ease;
-        int cx = W / 2;
-        int fieldTop = H - 55;
-
-        g->fillScreen(TFT_BLACK);
-
-        // === Phase 0 (frame 0): Dark FIFA text ===
-        if (frame == 0) {
-            g->setTextSize(2);
-            g->setTextColor(TFT_DARKGREY, TFT_BLACK);
-            int tw = g->textWidth("FIFA");
-            g->setCursor((W-tw)/2, H/2-12); g->print("FIFA");
-        }
-
-        // === Phase 1 (1-10): Ball bounce in ===
-        if (frame >= 1 && frame <= 10) {
-            t = (frame - 1) / 10.0f;
-            // Green field
-            g->fillRect(0, fieldTop, W, 55, TFT_DARKGREEN);
-            g->drawFastHLine(0, fieldTop, W, TFT_GREEN);
-            g->drawFastHLine(20, fieldTop+27, W-40, (uint16_t)0x7E00);
-            g->fillCircle(cx, fieldTop+27, 20, (uint16_t)0x7E00);
-            g->fillCircle(cx, fieldTop+27, 18, TFT_DARKGREEN);
-            g->drawFastHLine(cx-12, fieldTop+27, 24, (uint16_t)0x7E00);
-
-            // Ball physics
-            int bx = (int)(t * 55 + 12);
-            float bh;
-            if (t < 0.55f)      bh = sinf(t / 0.55f * 3.14159f) * 38;
-            else if (t < 0.80f) bh = sinf((t-0.55f)/0.25f*3.14159f) * 16;
-            else                bh = sinf((t-0.80f)/0.20f*3.14159f) * 4;
-            int by = fieldTop - (int)bh - 10;
-
-            // Shadow
-            int shy = fieldTop + 3 + (int)((1.0f - bh/38.0f) * 4);
-            g->fillEllipse(bx, shy, 8, 3, TFT_BLACK);
-
-            // Ball
-            g->fillCircle(bx, by, 9, TFT_WHITE);
-            g->fillCircle(bx, by, 7, TFT_BLACK);
-            float ang = t * 9.42f;
-            for (int p = 0; p < 3; p++) {
-                float a = ang + p * 2.094f;
-                int px = bx + (int)(cosf(a)*3.5f);
-                int py = by + (int)(sinf(a)*3.5f);
-                g->drawPixel(px, py, TFT_WHITE);
-            }
-
-            // FIFA text appears near end
-            if (frame >= 7) {
-                float ft = (frame - 7) / 4.0f;
-                int a = (int)(ft * 80);
-                g->setTextSize(2);
-                g->setTextColor(g->color565(a, a*215/255, 0), TFT_BLACK);
-                g->setCursor((W-g->textWidth("FIFA"))/2, 5);
-                g->print("FIFA");
-            }
-        }
-
-        // === Phase 2 (11-20): Trophy rises ===
-        if (frame >= 11 && frame <= 20) {
-            t = (frame - 11) / 10.0f;
-            ease = t < 0.5f ? 2*t*t : -1+(4-2*t)*t;
-
-            // Field stays
-            g->fillRect(0, fieldTop, W, 55, TFT_DARKGREEN);
-            g->drawFastHLine(0, fieldTop, W, TFT_GREEN);
-
-            int ty = (int)(fieldTop + 30 - ease * 120);
-            int bw = (int)(22 + ease * 6);
-
-            // Glow under trophy
-            g->fillCircle(cx, ty+35, (int)(12+ease*18), (uint16_t)0x4228);
-
-            // Platform
-            g->fillRoundRect(cx-bw, ty+38, bw*2, 8, 3, TFT_GOLD);
-            g->fillRoundRect(cx-bw+4, ty+34, bw*2-8, 4, 2, (uint16_t)0xCD00);
-
-            // Stem
-            g->fillRect(cx-4, ty+16, 8, 18, TFT_GOLD);
-
-            // Cup bowl
-            g->fillTriangle(cx-13, ty+16, cx+13, ty+16, cx, ty-10, TFT_GOLD);
-            g->fillTriangle(cx-7, ty+8, cx+7, ty+8, cx, ty, TFT_BLACK);
-
-            // Handles
-            g->drawArc(cx-13, ty+26, 7, 7, 90, 270, TFT_GOLD);
-            g->drawArc(cx+13, ty+26, 7, 7, 270, 90, TFT_GOLD);
-
-            // FIFA text staying
-            g->setTextSize(2);
-            g->setTextColor(TFT_GOLD, TFT_BLACK);
-            g->setCursor((W-g->textWidth("FIFA"))/2, 5); g->print("FIFA");
-
-            // Sparkles
-            if (frame >= 14) {
-                for (int s = 0; s < 5; s++) {
-                    float sa = frame * 0.6f + s * 1.256f;
-                    float rad = 16 + ease * 12 + sinf(frame*1.5f+s)*4;
-                    int sx = cx + (int)(cosf(sa) * rad);
-                    int sy = ty + 10 + (int)(sinf(sa) * rad);
-                    int bright = 100 + (int)(155 * (0.5f+0.5f*sinf(frame*2.0f+s)));
-                    if (bright > 255) bright = 255;
-                    g->drawPixel(sx, sy, g->color565(bright, bright/2, 0));
-                }
-            }
-        }
-
-        // === Phase 3 (21-26): 2026 revealed ===
-        if (frame >= 21 && frame <= 26) {
-            t = (frame - 21) / 6.0f;
-            int a = (int)(t * 255); if (a>255) a=255;
-
-            // Field
-            g->fillRect(0, fieldTop, W, 55, TFT_DARKGREEN);
-            g->drawFastHLine(0, fieldTop, W, TFT_GREEN);
-
-            // Settled ball
-            g->fillCircle(cx, fieldTop-22, 9, TFT_WHITE);
-            g->fillCircle(cx, fieldTop-22, 7, TFT_BLACK);
-            g->fillCircle(cx, fieldTop-22, 3, TFT_WHITE);
-
-            // Trophy settled
-            int ty = fieldTop - 95;
-            g->fillRoundRect(cx-26, ty+38, 52, 8, 3, TFT_GOLD);
-            g->fillRect(cx-4, ty+16, 8, 18, TFT_GOLD);
-            g->fillTriangle(cx-13, ty+16, cx+13, ty+16, cx, ty-10, TFT_GOLD);
-            g->fillTriangle(cx-7, ty+8, cx+7, ty+8, cx, ty, TFT_BLACK);
-
-            // FIFA text
-            g->setTextSize(2);
-            g->setTextColor(TFT_GOLD, TFT_BLACK);
-            g->setCursor((W-g->textWidth("FIFA"))/2, 5); g->print("FIFA");
-
-            // 2026 zooming up
-            int sc = t < 0.4f ? 1 : t < 0.7f ? 2 : 3;
-            g->setTextSize(sc);
-            g->setTextColor(g->color565(a, a*215/255, 0), TFT_BLACK);
-            int tw2 = g->textWidth("2026");
-            g->setCursor((W-tw2)/2, 36); g->print("2026");
-        }
-
-        // === Phase 4 (27-35): Final polish ===
-        if (frame >= 27) {
-            t = (frame - 27) / 9.0f;
-            int a = (int)(t * 255); if (a>255) a=255;
-
-            // Field
-            g->fillRect(0, fieldTop, W, 55, TFT_DARKGREEN);
-            g->drawFastHLine(0, fieldTop, W, TFT_GREEN);
-
-            // Ball
-            g->fillCircle(cx, fieldTop-22, 9, TFT_WHITE);
-            g->fillCircle(cx, fieldTop-22, 7, TFT_BLACK);
-            g->fillCircle(cx, fieldTop-22, 3, TFT_WHITE);
-
-            // Trophy
-            int ty = fieldTop - 95;
-            g->fillRoundRect(cx-26, ty+38, 52, 8, 3, TFT_GOLD);
-            g->fillRect(cx-4, ty+16, 8, 18, TFT_GOLD);
-            g->fillTriangle(cx-13, ty+16, cx+13, ty+16, cx, ty-10, TFT_GOLD);
-            g->fillTriangle(cx-7, ty+8, cx+7, ty+8, cx, ty, TFT_BLACK);
-
-            // Title fading in
-            uint16_t gold = g->color565(a, a*215/255, 0);
-            g->setTextSize(2);
-            g->setTextColor(gold, TFT_BLACK);
-            int tw = g->textWidth("WorldCup");
-            g->setCursor((W-tw)/2, 2); g->print("WorldCup");
-            g->setTextSize(1);
-            g->setCursor((W-g->textWidth("Live"))/2, 24); g->print("Live");
-
-            // 2026
-            g->setTextSize(3);
-            g->setCursor((W-g->textWidth("2026"))/2, 36); g->print("2026");
-
-            // Version
-            g->setTextSize(1);
-            g->setTextColor(g->color565(a/3, a/3, a/3), TFT_BLACK);
-            g->setCursor((W-g->textWidth("v" FIRMWARE_VERSION))/2, ty+52);
-            g->print("v" FIRMWARE_VERSION);
-        }
-
+        char path[32];
+        snprintf(path, sizeof(path), "/boot/frame_%02d.bmp", frame + 1);
+        drawBmpFullScreen(_canvas, String(path));
         _canvas->pushSprite(0, 0);
     }
 

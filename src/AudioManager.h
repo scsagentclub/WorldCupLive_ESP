@@ -26,22 +26,16 @@ public:
     void playBootJingle()  { playBootFanfare(); }
 
     void playBootFrameSound(int frame) {
-        int total = BOOT_ANIM_FRAMES;
-        if (frame < 9 && frame % 3 == 0) {
-            M5.Speaker.tone(660.0f, 60, -1, false);
-        }
-        if (frame == 10) M5.Speaker.tone(523.0f, 140, -1, false);
-        if (frame == 12) M5.Speaker.tone(659.0f, 140, -1, false);
-        if (frame == 14) M5.Speaker.tone(784.0f, 160, -1, false);
-        if (frame == 16) M5.Speaker.tone(1047.0f, 200, -1, false);
-        if (frame == 20) M5.Speaker.tone(784.0f, 200, -1, false);
-        if (frame == 23) M5.Speaker.tone(988.0f, 220, -1, false);
-        if (frame == 25) M5.Speaker.tone(1175.0f, 250, -1, false);
-        if (frame == 29) {
-            M5.Speaker.tone(523.0f, 80, -1, false); delay(30);
-            M5.Speaker.tone(659.0f, 80, -1, false); delay(30);
-            M5.Speaker.tone(784.0f, 80, -1, false); delay(30);
-            M5.Speaker.tone(1047.0f, 350, -1, false);
+        // Short ascending fanfare synced to 16-frame boot animation
+        if (frame == 3)  M5.Speaker.tone(523.0f, 100, -1, false);
+        if (frame == 6)  M5.Speaker.tone(659.0f, 100, -1, false);
+        if (frame == 9)  M5.Speaker.tone(784.0f, 120, -1, false);
+        if (frame == 12) M5.Speaker.tone(1047.0f, 140, -1, false);
+        if (frame == 15) {
+            M5.Speaker.tone(523.0f, 80, -1, false);  delay(40);
+            M5.Speaker.tone(659.0f, 80, -1, false);  delay(40);
+            M5.Speaker.tone(784.0f, 80, -1, false);  delay(40);
+            M5.Speaker.tone(1047.0f, 300, -1, false);
         }
     }
 
