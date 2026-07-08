@@ -1,0 +1,340 @@
+{
+  "teams": [
+    {
+      "name": "Mexico",
+      "name_cn": "墨西哥",
+      "flag": "mexico.bmp",
+      "code": "MEX",
+      "group": ""
+    },
+    {
+      "name": "South Africa",
+      "name_cn": "南非",
+      "flag": "south_africa.bmp",
+      "code": "RSA",
+      "group": ""
+    },
+    {
+      "name": "Korea Rep.",
+      "name_cn": "韩国",
+      "flag": "korea.bmp",
+      "code": "KOR",
+      "group": ""
+    },
+    {
+      "name": "Czech Rep.",
+      "name_cn": "捷克",
+      "flag": "czech.bmp",
+      "code": "CZE",
+      "group": ""
+    },
+    {
+      "name": "Canada",
+      "name_cn": "加拿大",
+      "flag": "canada.bmp",
+      "code": "CAN",
+      "group": ""
+    },
+    {
+      "name": "Bosnia",
+      "name_cn": "波黑",
+      "flag": "bosnia.bmp",
+      "code": "BIH",
+      "group": ""
+    },
+    {
+      "name": "Qatar",
+      "name_cn": "卡塔尔",
+      "flag": "qatar.bmp",
+      "code": "QAT",
+      "group": ""
+    },
+    {
+      "name": "Switzerland",
+      "name_cn": "瑞士",
+      "flag": "switzerland.bmp",
+      "code": "SUI",
+      "group": ""
+    },
+    {
+      "name": "Brazil",
+      "name_cn": "巴西",
+      "flag": "brazil.bmp",
+      "code": "BRA",
+      "group": ""
+    },
+    {
+      "name": "Morocco",
+      "name_cn": "摩洛哥",
+      "flag": "morocco.bmp",
+      "code": "MAR",
+      "group": ""
+    },
+    {
+      "name": "Haiti",
+      "name_cn": "海地",
+      "flag": "haiti.bmp",
+      "code": "HAI",
+      "group": ""
+    },
+    {
+      "name": "Scotland",
+      "name_cn": "苏格兰",
+      "flag": "scotland.bmp",
+      "code": "SCO",
+      "group": ""
+    },
+    {
+      "name": "USA",
+      "name_cn": "美国",
+      "flag": "usa.bmp",
+      "code": "USA",
+      "group": ""
+    },
+    {
+      "name": "Paraguay",
+      "name_cn": "巴拉圭",
+      "flag": "paraguay.bmp",
+      "code": "PAR",
+      "group": ""
+    },
+    {
+      "name": "Australia",
+      "name_cn": "澳大利亚",
+      "flag": "australia.bmp",
+      "code": "AUS",
+      "group": ""
+    },
+    {
+      "name": "Turkey",
+      "name_cn": "土耳其",
+      "flag": "turkey.bmp",
+      "code": "TUR",
+      "group": ""
+    },
+    {
+      "name": "Germany",
+      "name_cn": "德国",
+      "flag": "germany.bmp",
+      "code": "GER",
+      "group": ""
+    },
+    {
+      "name": "Curacao",
+      "name_cn": "库拉索",
+      "flag": "curacao.bmp",
+      "code": "CUW",
+      "group": ""
+    },
+    {
+      "name": "Ivory Coast",
+      "name_cn": "科特迪瓦",
+      "flag": "ivory_coast.bmp",
+      "code": "CIV",
+      "group": ""
+    },
+    {
+      "name": "Ecuador",
+      "name_cn": "厄瓜多尔",
+      "flag": "ecuador.bmp",
+      "code": "ECU",
+      "group": ""
+    },
+    {
+      "name": "Netherlands",
+      "name_cn": "荷兰",
+      "flag": "netherlands.bmp",
+      "code": "NED",
+      "group": ""
+    },
+    {
+      "name": "Japan",
+      "name_cn": "日本",
+      "flag": "japan.bmp",
+      "code": "JPN",
+      "group": ""
+    },
+    {
+      "name": "Sweden",
+      "name_cn": "瑞典",
+      "flag": "sweden.bmp",
+      "code": "SWE",
+      "group": ""
+    },
+    {
+      "name": "Tunisia",
+      "name_cn": "突尼斯",
+      "flag": "tunisia.bmp",
+      "code": "TUN",
+      "group": ""
+    },
+    {
+      "name": "Belgium",
+      "name_cn": "比利时",
+      "flag": "belgium.bmp",
+      "code": "BEL",
+      "group": ""
+    },
+    {
+      "name": "Egypt",
+      "name_cn": "埃及",
+      "flag": "egypt.bmp",
+      "code": "EGY",
+      "group": ""
+    },
+    {
+      "name": "Iran",
+      "name_cn": "伊朗",
+      "flag": "iran.bmp",
+      "code": "IRN",
+      "group": ""
+    },
+    {
+      "name": "New Zealand",
+      "name_cn": "新西兰",
+      "flag": "new_zealand.bmp",
+      "code": "NZL",
+      "group": ""
+    },
+    {
+      "name": "Spain",
+      "name_cn": "西班牙",
+      "flag": "spain.bmp",
+      "code": "ESP",
+      "group": ""
+    },
+    {
+      "name": "Cape Verde",
+      "name_cn": "佛得角",
+      "flag": "cape_verde.bmp",
+      "code": "CPV",
+      "group": ""
+    },
+    {
+      "name": "Saudi Arabia",
+      "name_cn": "沙特阿拉伯",
+      "flag": "saudi.bmp",
+      "code": "KSA",
+      "group": ""
+    },
+    {
+      "name": "Uruguay",
+      "name_cn": "乌拉圭",
+      "flag": "uruguay.bmp",
+      "code": "URU",
+      "group": ""
+    },
+    {
+      "name": "France",
+      "name_cn": "法国",
+      "flag": "france.bmp",
+      "code": "FRA",
+      "group": ""
+    },
+    {
+      "name": "Senegal",
+      "name_cn": "塞内加尔",
+      "flag": "senegal.bmp",
+      "code": "SEN",
+      "group": ""
+    },
+    {
+      "name": "Iraq",
+      "name_cn": "伊拉克",
+      "flag": "iraq.bmp",
+      "code": "IRQ",
+      "group": ""
+    },
+    {
+      "name": "Norway",
+      "name_cn": "挪威",
+      "flag": "norway.bmp",
+      "code": "NOR",
+      "group": ""
+    },
+    {
+      "name": "Argentina",
+      "name_cn": "阿根廷",
+      "flag": "argentina.bmp",
+      "code": "ARG",
+      "group": ""
+    },
+    {
+      "name": "Algeria",
+      "name_cn": "阿尔及利亚",
+      "flag": "algeria.bmp",
+      "code": "ALG",
+      "group": ""
+    },
+    {
+      "name": "Austria",
+      "name_cn": "奥地利",
+      "flag": "austria.bmp",
+      "code": "AUT",
+      "group": ""
+    },
+    {
+      "name": "Jordan",
+      "name_cn": "约旦",
+      "flag": "jordan.bmp",
+      "code": "JOR",
+      "group": ""
+    },
+    {
+      "name": "Portugal",
+      "name_cn": "葡萄牙",
+      "flag": "portugal.bmp",
+      "code": "POR",
+      "group": ""
+    },
+    {
+      "name": "DR Congo",
+      "name_cn": "刚果（金）",
+      "flag": "congo_dr.bmp",
+      "code": "COD",
+      "group": ""
+    },
+    {
+      "name": "Uzbekistan",
+      "name_cn": "乌兹别克斯坦",
+      "flag": "uzbekistan.bmp",
+      "code": "UZB",
+      "group": ""
+    },
+    {
+      "name": "Colombia",
+      "name_cn": "哥伦比亚",
+      "flag": "colombia.bmp",
+      "code": "COL",
+      "group": ""
+    },
+    {
+      "name": "England",
+      "name_cn": "英格兰",
+      "flag": "england.bmp",
+      "code": "ENG",
+      "group": ""
+    },
+    {
+      "name": "Croatia",
+      "name_cn": "克罗地亚",
+      "flag": "croatia.bmp",
+      "code": "CRO",
+      "group": ""
+    },
+    {
+      "name": "Ghana",
+      "name_cn": "加纳",
+      "flag": "ghana.bmp",
+      "code": "GHA",
+      "group": ""
+    },
+    {
+      "name": "Panama",
+      "name_cn": "巴拿马",
+      "flag": "panama.bmp",
+      "code": "PAN",
+      "group": ""
+    }
+  ]
+}
