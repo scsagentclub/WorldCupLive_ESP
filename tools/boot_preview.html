@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorldCupLive ESP32 Boot Preview</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<style>
+  body {
+    margin: 0;
+    background: #0a0a0a;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    min-height: 100vh;
+  }
+  #canvas-wrap {
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+  }
+  #controls {
+    width: 280px;
+    padding: 24px;
+    background: #161616;
+    border-left: 1px solid #333;
+    overflow-y: auto;
+  }
+  h3 { margin: 0 0 8px; font-size: 16px; color: #ffd700; }
+  p.hint { font-size: 11px; color: #888; margin: 0 0 20px; line-height: 1.5; }
+  label { display: block; margin: 14px 0 4px; font-size: 12px; color: #bbb; }
+  input[type=range] { width: 100%; }
+  .val { float: right; color: #ffd700; }
+  button {
+    margin-top: 18px;
+    width: 100%;
+    padding: 10px;
+    background: #ffd700;
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  button:hover { background: #ffe44d; }
+  #info {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #333;
+    font-size: 12px;
+    color: #777;
+    line-height: 1.6;
+  }
+  code { background: #222; padding: 2px 5px; border-radius: 3px; color: #ccc; }
+</style>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="controls">
+  <h3>ESP32 开机动画调参</h3>
+  <p class="hint">分辨率固定为 135×240，与 M5StickS3 一致。调好后把参数同步到 Config.h / MatchDisplay.h。</p>
+
+  <label>总帧数 <span class="val" id="v-total">40</span></label>
+  <input type="range" id="totalFrames" min="24" max="72" value="40">
+
+  <label>每帧毫秒 <span class="val" id="v-ms">60</span></label>
+  <input type="range" id="frameMs" min="30" max="120" value="60">
+
+  <label>球场位置 Y <span class="val" id="v-field">185</span></label>
+  <input type="range" id="fieldY" min="150" max="220" value="185">
+
+  <label>弹跳高度 <span class="val" id="v-bounce">45</span></label>
+  <input type="range" id="bounceH" min="20" max="80" value="45">
+
+  <label>奖杯升起 <span class="val" id="v-trophy">130</span></label>
+  <input type="range" id="trophyLift" min="60" max="170" value="130">
+
+  <label>金色光晕 <span class="val" id="v-glow">0.6</span></label>
+  <input type="range" id="glowInt" min="0" max="1" step="0.05" value="0.6">
+
+  <label>进度条位置 Y <span class="val" id="v-pbar">155</span></label>
+  <input type="range" id="pbarY" min="130" max="180" value="155">
+
+  <button onclick="replay()">重播动画</button>
+
+  <div id="info">
+    当前时间: <span id="time">0.00</span>s<br>
+    当前帧: <span id="fnum">0</span><br>
+    建议总时长: 2.0s ~ 2.8s
+  </div>
+</div>
+
+<script>
+// ===== Display constants (match M5StickS3) =====
+const W = 135;
+const H = 240;
+
+// ===== Tunable parameters =====
+let totalFrames = 40;
+let frameMs = 60;
+let fieldTop = 185;
+let bounceHeight = 45;
+let trophyLift = 130;
+let glowIntensity = 0.6;
+let pbarY = 155;
+
+let frame = 0;
+let startTime = 0;
+let playing = true;
+
+function setup() {
+  let c = createCanvas(W, H);
+  c.parent('canvas-wrap');
+  pixelDensity(1);
+  frameRate(60);
+  textFont('sans-serif');
+
+  bind('totalFrames', 'v-total', v => { totalFrames = int(v); replay(); });
+  bind('frameMs', 'v-ms', v => { frameMs = int(v); replay(); });
+  bind('fieldY', 'v-field', v => { fieldTop = int(v); replay(); });
+  bind('bounceH', 'v-bounce', v => { bounceHeight = int(v); replay(); });
+  bind('trophyLift', 'v-trophy', v => { trophyLift = int(v); replay(); });
+  bind('glowInt', 'v-glow', v => { glowIntensity = float(v); replay(); });
+  bind('pbarY', 'v-pbar', v => { pbarY = int(v); replay(); });
+
+  startTime = millis();
+}
+
+function bind(id, valId, cb) {
+  let el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    cb(el.value);
+    document.getElementById(valId).innerText = el.value;
+  });
+}
+
+function replay() {
+  frame = 0;
+  startTime = millis();
+  playing = true;
+  loop();
+}
+
+// ===== Easing helpers =====
+function easeOutQuad(t) { return t * (2 - t); }
+function easeInOutQuad(t) { return t < 0.5 ? 2*t*t : -1 + (4-2*t)*t; }
+function easeOutBounce(t) {
+  if (t < 1/2.75) return 7.5625*t*t;
+  else if (t < 2/2.75) { t -= 1.5/2.75; return 7.5625*t*t + 0.75; }
+  else if (t < 2.5/2.75) { t -= 2.25/2.75; return 7.5625*t*t + 0.9375; }
+  else { t -= 2.625/2.75; return 7.5625*t*t + 0.984375; }
+}
+
+// ===== Draw helpers =====
+function drawField() {
+  noStroke();
+  fill(0, 100, 0);
+  rect(0, fieldTop, W, H - fieldTop);
+  stroke(0, 180, 0);
+  strokeWeight(1);
+  line(0, fieldTop, W, fieldTop);
+  noFill();
+  stroke(120, 200, 80);
+  let my = fieldTop + (H - fieldTop) / 2;
+  line(16, my, W - 16, my);
+  ellipse(W/2, my, 44, 22);
+}
+
+function drawBall(x, y, r) {
+  // shadow
+  noStroke();
+  fill(0, 0, 0, 140);
+  ellipse(x, fieldTop + 4, r*1.6, r*0.5);
+  // ball body
+  fill(255);
+  ellipse(x, y, r*2, r*2);
+  fill(0);
+  ellipse(x, y, r*1.5, r*1.5);
+  fill(255);
+  ellipse(x, y, r*0.6, r*0.6);
+}
+
+function drawTrophy(x, y, s) {
+  noStroke();
+  // glow
+  fill(255, 200, 0, 90 * glowIntensity);
+  ellipse(x, y + 42*s, 30*s, 30*s);
+
+  // platform
+  fill(255, 204, 0);
+  rect(x - 26*s, y + 38*s, 52*s, 8*s, 3*s);
+  fill(205, 160, 0);
+  rect(x - 22*s, y + 34*s, 44*s, 4*s, 2*s);
+
+  // stem
+  fill(255, 204, 0);
+  rect(x - 4*s, y + 16*s, 8*s, 18*s);
+
+  // cup
+  fill(255, 204, 0);
+  triangle(x - 13*s, y + 16*s, x + 13*s, y + 16*s, x, y - 10*s);
+  fill(0);
+  triangle(x - 7*s, y + 8*s, x + 7*s, y + 8*s, x, y);
+
+  // handles
+  noFill();
+  stroke(255, 204, 0);
+  strokeWeight(3*s);
+  arc(x - 13*s, y + 26*s, 14*s, 14*s, PI, TWO_PI);
+  arc(x + 13*s, y + 26*s, 14*s, 14*s, 0, PI);
+  strokeWeight(1);
+}
+
+function drawProgress(y, pct) {
+  pct = constrain(pct, 0, 1);
+  let bw = 84, bh = 6, bx = (W - bw) / 2;
+  noFill();
+  stroke(60);
+  rect(bx, y, bw, bh, 3);
+  noStroke();
+  fill(0, 220, 100);
+  rect(bx + 1, y + 1, (bw - 2) * pct, bh - 2, 2);
+}
+
+function drawSparkles(cx, ty, frame) {
+  for (let s = 0; s < 6; s++) {
+    let sa = frame * 0.55 + s * 1.047;
+    let rad = 18 + sin(frame * 1.3 + s) * 5;
+    let sx = cx + cos(sa) * rad;
+    let sy = ty + 10 + sin(sa) * rad * 0.6;
+    let b = 120 + 135 * (0.5 + 0.5 * sin(frame * 2.2 + s));
+    fill(b, b * 0.65, 0);
+    ellipse(sx, sy, 3, 3);
+  }
+}
+
+function draw() {
+  let elapsed = millis() - startTime;
+  frame = floor(elapsed / frameMs);
+  if (frame >= totalFrames) {
+    frame = totalFrames - 1;
+    playing = false;
+  }
+  document.getElementById('time').innerText = (elapsed / 1000).toFixed(2);
+  document.getElementById('fnum').innerText = frame;
+
+  background(0);
+  textAlign(CENTER, CENTER);
+  noStroke();
+  let cx = W / 2;
+
+  // Phase boundaries (must match Config.h)
+  let p1 = floor(totalFrames * 0.25);   // ball bounce
+  let p2 = floor(totalFrames * 0.55);   // trophy rise
+  let p3 = floor(totalFrames * 0.75);   // 2026 reveal
+  let p4 = floor(totalFrames * 0.90);   // final title
+
+  // ===== Phase 0: FIFA fade-in =====
+  if (frame === 0) {
+    fill(70);
+    textSize(22);
+    text("FIFA", cx, H / 2);
+  }
+
+  // ===== Phase 1: Ball bounce (1..p1) =====
+  if (frame >= 1 && frame <= p1) {
+    let t = constrain((frame - 1) / max(p1 - 1, 1), 0, 1);
+    drawField();
+
+    let bx = t * 55 + 12;
+    let bh;
+    if (t < 0.55)      bh = sin(t / 0.55 * PI) * bounceHeight;
+    else if (t < 0.80) bh = sin((t - 0.55) / 0.25 * PI) * 18;
+    else               bh = sin((t - 0.80) / 0.20 * PI) * 5;
+    let by = fieldTop - bh - 10;
+
+    drawBall(bx, by, 9);
+
+    if (frame >= p1 - 3) {
+      let ft = (frame - (p1 - 3)) / 3;
+      fill(255 * ft, 215 * ft, 0);
+      textSize(18);
+      text("FIFA", cx, 18);
+    }
+  }
+
+  // ===== Phase 2: Trophy rises (p1..p2) =====
+  if (frame >= p1 && frame <= p2) {
+    let t = constrain((frame - p1) / max(p2 - p1, 1), 0, 1);
+    let ease = easeInOutQuad(t);
+    drawField();
+
+    let ty = fieldTop + 30 - ease * trophyLift;
+    drawTrophy(cx, ty, 1.0);
+
+    // FIFA stays
+    fill(255, 215, 0);
+    textSize(18);
+    text("FIFA", cx, 18);
+
+    if (frame >= p1 + 3) drawSparkles(cx, ty, frame);
+  }
+
+  // ===== Phase 3: 2026 revealed (p2..p3) =====
+  if (frame >= p2 && frame <= p3) {
+    let t = constrain((frame - p2) / max(p3 - p2, 1), 0, 1);
+    drawField();
+
+    // Settled ball
+    drawBall(cx, fieldTop - 22, 9);
+
+    // Settled trophy
+    let ty = fieldTop - 95;
+    drawTrophy(cx, ty, 1.0);
+
+    // FIFA
+    fill(255, 215, 0);
+    textSize(18);
+    text("FIFA", cx, 18);
+
+    // 2026 zoom
+    let sc = t < 0.4 ? 18 : t < 0.7 ? 26 : 32;
+    textSize(sc);
+    fill(255 * t, 215 * t, 0);
+    text("2026", cx, 46);
+  }
+
+  // ===== Phase 4: Final title + status (p3..end) =====
+  if (frame >= p3) {
+    let t = constrain((frame - p3) / max(totalFrames - p3, 1), 0, 1);
+    let a = t;
+    drawField();
+
+    // Settled ball
+    drawBall(cx, fieldTop - 22, 9);
+
+    // Settled trophy
+    let ty = fieldTop - 95;
+    drawTrophy(cx, ty, 1.0);
+
+    // Title
+    fill(255 * a, 215 * a, 0);
+    textSize(17);
+    text("WorldCup", cx, 8);
+    textSize(11);
+    text("Live", cx, 25);
+
+    // 2026
+    fill(255, 215, 0);
+    textSize(32);
+    text("2026", cx, 50);
+
+    // Version
+    fill(120 * a);
+    textSize(9);
+    text("v1.2.0", cx, ty + 54);
+
+    // Progress bar
+    if (a > 0.25) {
+      drawProgress(pbarY, min((a - 0.25) / 0.75, 1));
+    }
+  }
+}
+
+function windowResized() {
+  // Keep fixed preview size for accurate WYSIWYG
+}
+</script>
+</body>
+</html>
